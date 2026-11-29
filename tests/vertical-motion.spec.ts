@@ -64,12 +64,14 @@ test("drag folds along the vertical axis, short drag returns, no camera collisio
     path: "/tmp/flip-vertical-midturn.png",
     fullPage: true,
   });
+  await page.waitForTimeout(130); // Held release: align without flick momentum.
   await page.mouse.up();
   await expect(deck).toHaveAttribute("data-active-index", "1");
   await page.mouse.move(rect.x + 240, rect.y + 220);
   await page.mouse.down();
   await page.mouse.move(rect.x + 240, rect.y + 238, { steps: 8 });
   await page.waitForTimeout(160);
+  await page.waitForTimeout(130); // Held release: align without flick momentum.
   await page.mouse.up();
   await expect(deck).toHaveAttribute("data-moving", "false");
   await expect(deck).toHaveAttribute("data-active-index", "1");
@@ -133,6 +135,7 @@ test("touch swipe, cancelled gesture, autoplay pause and reduced motion", async 
       type: "touchMove",
       touchPoints: [{ x, y: box.y + 200 - i * 15 }],
     });
+  await page.waitForTimeout(130);
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchEnd",
     touchPoints: [],
@@ -209,6 +212,7 @@ test("mockup switch keeps the current card and exposes a neutral white study", a
     path: "/tmp/flip-refined-overlap-after.png",
     fullPage: true,
   });
+  await page.waitForTimeout(130); // Held release: align without flick momentum.
   await page.mouse.up();
   await expect(deck).toHaveAttribute("data-active-index", "0");
   await toggle.click();
@@ -248,6 +252,80 @@ test("reference motion keeps broad rear cards and sustained overlap throughout t
       fullPage: true,
     });
   }
+  await page.waitForTimeout(130); // Held release: align without flick momentum.
   await page.mouse.up();
   await expect(deck).toHaveAttribute("data-active-index", "1");
+});
+
+
+test("one held drag crosses multiple cards and reverses without an intermediate stop", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1800 });
+  await page.goto("/");
+  const deck = page.locator(".vertical-stack-viewport");
+  const box = (await deck.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + 200;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 710, { steps: 45 });
+  await expect(deck).toHaveAttribute("data-center", "-3");
+  await expect(deck).toHaveAttribute("data-moving", "true");
+  // Still holding: reverse through three card positions, without releasing.
+  await page.mouse.move(x, y - 160, { steps: 55 });
+  await expect(deck).toHaveAttribute("data-center", "1");
+  await page.mouse.move(x, y + 710, { steps: 55 });
+  await expect(deck).toHaveAttribute("data-center", "-3");
+  await page.waitForTimeout(130);
+  await page.mouse.up();
+  await expect(deck).toHaveAttribute("data-moving", "false");
+  await expect(deck).toHaveAttribute("data-center", "-3");
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+});
+
+test("flicks coast in either direction and can be caught before they settle", async ({ page }) => {
+  await page.goto("/");
+  const deck = page.locator(".vertical-stack-viewport");
+  const box = (await deck.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + 200;
+  for (const direction of [-1, 1]) {
+    await page.reload();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 5; i++) {
+      await page.waitForTimeout(16);
+      await page.mouse.move(x, y + direction * i * 20);
+    }
+    await expect(deck).toHaveAttribute("data-center", "0");
+    await page.mouse.up();
+    // A short, fast flick continues beyond the nearest resting card.
+    await expect.poll(async () => Number(await deck.getAttribute("data-center")) * -direction).toBeGreaterThanOrEqual(1);
+    await page.mouse.down();
+    const caught = await deck.getAttribute("data-center");
+    await page.waitForTimeout(220);
+    await expect(deck).toHaveAttribute("data-center", caught!);
+    await page.mouse.move(x, y - direction * 180, { steps: 15 });
+    await expect.poll(async () => (Number(await deck.getAttribute("data-center")) - Number(caught)) * direction).toBeGreaterThanOrEqual(1);
+    await page.waitForTimeout(130);
+    await page.mouse.up();
+    await expect(deck).toHaveAttribute("data-moving", "false");
+  }
+});
+
+test("continuous scrolling crosses multiple cards and settles only after input ends", async ({ page }) => {
+  await page.goto("/");
+  const deck = page.locator(".vertical-stack-viewport");
+  for (let i = 0; i < 8; i++) {
+    await deck.dispatchEvent("wheel", { deltaX: 0, deltaY: 90 });
+    await page.waitForTimeout(25);
+  }
+  await expect(deck).toHaveAttribute("data-center", "3");
+  await expect(deck).toHaveAttribute("data-moving", "true");
+  for (let i = 0; i < 8; i++) {
+    await deck.dispatchEvent("wheel", { deltaX: 0, deltaY: -90 });
+    await page.waitForTimeout(25);
+  }
+  await expect(deck).toHaveAttribute("data-center", "0");
+  await expect(deck).toHaveAttribute("data-moving", "false");
+  await expect(deck).toHaveAttribute("data-active-index", "0");
 });
