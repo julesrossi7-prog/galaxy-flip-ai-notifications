@@ -27,6 +27,7 @@ The default route now shows the focused motion study requested on November 29. T
 - Uses the [supplied Figma frame](https://www.figma.com/design/E58LdU8bBcXNp27aRz0c8S/Paris-NOD---SF-NGEPT?node-id=6147-1119) and its local image/SVG assets.
 - Fixed 474 × 524 cover-display composition, 401 × 343 front card, and the reference's lower-right camera positions. Scales proportionally on smaller screens.
 - Reinterprets the recording's overlapping perspective cards vertically: drag up/down, scroll over the display, or use ↑/↓. Horizontal gestures do not change cards.
+- A **Mockup** switch shows or hides the cover display and cameras, keeping the same card on a white neutral background.
 - Previous/next, autoplay/pause and half-speed controls. The active card stays upright, with adjacent cards tilting around the horizontal axis.
 - Reduced-motion preferences replace the perspective turn with a short dissolve and disable autoplay, including when the preference changes during the session.
 

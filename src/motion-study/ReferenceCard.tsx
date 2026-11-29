@@ -25,7 +25,6 @@ export function ReferenceCard({ kind }: { kind: "lunch" | "city" }) {
           <img src="/figma/explore.svg" alt="" />
           Explore nearby
         </div>
-        <div className="city-edge-light" />
       </div>
     );
   }

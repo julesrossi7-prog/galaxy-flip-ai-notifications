@@ -6,6 +6,7 @@ import { CARD_NAMES, VerticalCardStack } from "./VerticalCardStack";
 import "./motion-study.css";
 
 export default function MotionStudy() {
+  const [mockup, setMockup] = useState(true);
   const [index, setIndex] = useState(0);
   const [scale, setScale] = useState(1);
   const [speed, setSpeed] = useState(1);
@@ -39,7 +40,7 @@ export default function MotionStudy() {
     return () => window.removeEventListener("keydown", key);
   }, []);
   return (
-    <main className="motion-study">
+    <main className={`motion-study ${mockup ? "with-mockup" : "is-neutral"}`}>
       <header className="motion-study-header">
         <a href="/" className="motion-study-wordmark">
           flip<span> / motion study</span>
@@ -60,44 +61,67 @@ export default function MotionStudy() {
           <span>01 — VERTICAL FLIP</span>
           <p>A new perspective.</p>
         </div>
+        <button
+          className="mockup-toggle"
+          role="switch"
+          aria-checked={mockup}
+          onClick={() => setMockup(!mockup)}
+        >
+          <span>Mockup</span>
+          <span className="mockup-toggle-track" aria-hidden="true">
+            <span />
+          </span>
+        </button>
         <div className="reference-display-wrapper" ref={wrapper}>
           <div
             className="reference-display"
             style={{ transform: `scale(${scale})` }}
             data-figma-node="6147:1119"
           >
-            <motion.div
-              className="reference-ambient"
-              animate={{ opacity: index === 0 ? 1 : 0 }}
-              transition={{ duration: reduced ? 0 : 0.64 / speed }}
-            >
-              <img src="/figma/lunch-destination.png" alt="" />
-            </motion.div>
-            <motion.div
-              className="reference-ambient city-ambient"
-              animate={{ opacity: index === 1 ? 0.65 : 0 }}
-              transition={{ duration: reduced ? 0 : 0.64 / speed }}
-            >
-              <img src="/figma/san-francisco-background.png" alt="" />
-            </motion.div>
+            {mockup && (
+              <>
+                <motion.div
+                  className="reference-ambient"
+                  animate={{ opacity: index === 0 ? 1 : 0 }}
+                  transition={{ duration: reduced ? 0 : 0.64 / speed }}
+                >
+                  <img src="/figma/lunch-destination.png" alt="" />
+                </motion.div>
+                <motion.div
+                  className="reference-ambient city-ambient"
+                  animate={{ opacity: index === 1 ? 0.65 : 0 }}
+                  transition={{ duration: reduced ? 0 : 0.64 / speed }}
+                >
+                  <img src="/figma/san-francisco-background.png" alt="" />
+                </motion.div>
+              </>
+            )}
             <VerticalCardStack
               speed={speed}
               playing={playing}
               onChange={setIndex}
               controls={controls}
             />
-            <div className="reference-camera-shade" aria-hidden="true" />
-            <img
-              className="reference-camera camera-first"
-              src="/figma/camera.svg"
-              alt=""
-            />
-            <img
-              className="reference-camera camera-second"
-              src="/figma/camera.svg"
-              alt=""
-            />
-            <img className="reference-flash" src="/figma/flash.svg" alt="" />
+            {mockup && (
+              <>
+                <div className="reference-camera-shade" aria-hidden="true" />
+                <img
+                  className="reference-camera camera-first"
+                  src="/figma/camera.svg"
+                  alt=""
+                />
+                <img
+                  className="reference-camera camera-second"
+                  src="/figma/camera.svg"
+                  alt=""
+                />
+                <img
+                  className="reference-flash"
+                  src="/figma/flash.svg"
+                  alt=""
+                />
+              </>
+            )}
           </div>
         </div>
         <div className="motion-caption" aria-live="polite">

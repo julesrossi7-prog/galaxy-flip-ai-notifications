@@ -111,9 +111,9 @@
 .vertical-stack-perspective {
   position: absolute;
   inset: 0;
-  perspective: 1200px;
+  perspective: 1600px;
   perspective-origin: 239.5px 209.5px;
-  transform-style: flat;
+  transform-style: preserve-3d;
   pointer-events: none;
 }
 .vertical-stack-card {
@@ -132,15 +132,15 @@
   height: 100%;
   border-radius: 51px;
   overflow: hidden;
-  background: #fff;
-  box-shadow: 0 3px 32px 10px #0004;
+  background: #17212a;
+  box-shadow: 0 8px 24px -8px #0005;
 }
 .reference-composition {
   position: relative;
   width: 401px;
   height: 343px;
   overflow: hidden;
-  border-radius: 51px;
+  border-radius: inherit;
 }
 .reference-composition img {
   pointer-events: none;
@@ -203,7 +203,7 @@
   color: #ffffffbf;
 }
 .reference-city {
-  border-radius: 86px;
+  border-radius: inherit;
 }
 .city-background {
   position: absolute;
@@ -269,13 +269,6 @@
   flex: none;
   transform: scale(1.204);
   margin: 1px;
-}
-.city-edge-light {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 14.7px 2px #ffffffa6;
-  pointer-events: none;
 }
 .reference-camera-shade {
   position: absolute;
@@ -455,4 +448,63 @@
 .vertical-stack-viewport[data-input="keyboard"]:focus-visible {
   outline: 2px solid #ffffff80;
   outline-offset: -5px;
+}
+
+/* One switch removes all hardware and ambient layers without resetting motion. */
+.mockup-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  color: #73796e;
+  font-size: 11px;
+  padding: 7px 10px;
+  margin: -13px 0 18px;
+  border-radius: 20px;
+}
+.mockup-toggle-track {
+  display: block;
+  width: 30px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 20px;
+  background: #d7dbd2;
+  transition: background 0.2s;
+}
+.mockup-toggle-track > span {
+  display: block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 2px #0002;
+  transition: transform 0.2s;
+}
+.mockup-toggle[aria-checked="true"] .mockup-toggle-track {
+  background: #5c6c56;
+}
+.mockup-toggle[aria-checked="true"] .mockup-toggle-track > span {
+  transform: translateX(12px);
+}
+.motion-study.is-neutral {
+  background: #fff;
+}
+.is-neutral .reference-display-wrapper {
+  filter: none;
+}
+.is-neutral .reference-display {
+  background: #fff;
+  border-radius: 0;
+}
+.is-neutral .vertical-stack-viewport {
+  height: 524px;
+}
+.is-neutral .vertical-stack-card {
+  top: 90.5px;
+}
+.is-neutral .vertical-stack-perspective {
+  perspective-origin: 239.5px 262px;
+}
+.is-neutral .vertical-stack-viewport[data-input="keyboard"]:focus-visible {
+  outline-color: #68776180;
 }

@@ -82,11 +82,19 @@ test("drag folds along the vertical axis, short drag returns, no camera collisio
     const screen = (await page.locator(".reference-display").boundingBox())!;
     expect(screen.width / screen.height).toBeCloseTo(474 / 524, 4);
     // Read both boxes in one frame after ResizeObserver has applied the scale.
-    await expect.poll(() => page.evaluate(() => {
-      const area = document.querySelector('.vertical-stack-viewport')!.getBoundingClientRect();
-      const camera = document.querySelector('.camera-first')!.getBoundingClientRect();
-      return area.bottom < camera.top;
-    })).toBe(true);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const area = document
+            .querySelector(".vertical-stack-viewport")!
+            .getBoundingClientRect();
+          const camera = document
+            .querySelector(".camera-first")!
+            .getBoundingClientRect();
+          return area.bottom < camera.top;
+        }),
+      )
+      .toBe(true);
     await expect
       .poll(() =>
         page.evaluate(
@@ -160,4 +168,51 @@ test("touch swipe, cancelled gesture, autoplay pause and reduced motion", async 
   const active = page.locator('[data-slot="3"]');
   await expect(active).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
   await context.close();
+});
+
+test("mockup switch keeps the current card and exposes a neutral white study", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const deck = page.locator(".vertical-stack-viewport");
+  await page.getByRole("button", { name: "Next card" }).click();
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+  await page.screenshot({
+    path: "/tmp/flip-refined-city-mockup.png",
+    fullPage: true,
+  });
+  const toggle = page.getByRole("switch", { name: "Mockup" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await expect(
+    page.locator(".reference-camera, .reference-ambient"),
+  ).toHaveCount(0);
+  await expect(page.locator(".motion-study")).toHaveCSS(
+    "background-color",
+    "rgb(255, 255, 255)",
+  );
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+  await page.screenshot({
+    path: "/tmp/flip-refined-city-neutral.png",
+    fullPage: true,
+  });
+  const box = (await deck.boundingBox())!;
+  await page.mouse.move(box.x + 237, box.y + 320);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 237, box.y + 210, { steps: 15 });
+  await page.screenshot({
+    path: "/tmp/flip-refined-overlap-before.png",
+    fullPage: true,
+  });
+  await page.mouse.move(box.x + 237, box.y + 195, { steps: 5 });
+  await page.screenshot({
+    path: "/tmp/flip-refined-overlap-after.png",
+    fullPage: true,
+  });
+  await page.mouse.up();
+  await expect(deck).toHaveAttribute("data-active-index", "0");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator(".reference-camera")).toHaveCount(2);
+  await expect(deck).toHaveAttribute("data-active-index", "0");
 });

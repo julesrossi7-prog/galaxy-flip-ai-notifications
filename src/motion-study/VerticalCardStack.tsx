@@ -25,22 +25,19 @@ function StackCard({
   const distance = useTransform(position, (value) => slot - value);
   const transform = useTransform(distance, (d) => {
     if (reduced) return `translate3d(0, 0, 0)`;
-    const magnitude = Math.min(Math.abs(d), 2);
-    // Turn around the horizontal axis: the previous card folds up and back,
-    // while the next comes forward from below. Text never turns sideways.
-    const y = d * 180;
-    const z = -magnitude * 85;
-    const angle = -Math.max(-1.3, Math.min(1.3, d)) * 62;
-    const scale = 1 - magnitude * 0.1;
-    return `translate3d(0, ${y}px, ${z}px) rotateX(${angle}deg) scale(${scale})`;
+    // Tangent cards travel around one cylinder. Browser depth sorting handles
+    // their overlap continuously, without switching a 2D z-index at halfway.
+    const angle = Math.max(-179, Math.min(179, d * 78));
+    const radians = (angle * Math.PI) / 180;
+    const radius = 215;
+    const y = Math.sin(radians) * radius;
+    const z = (Math.cos(radians) - 1) * radius;
+    return `translate3d(0, ${y}px, ${z}px) rotateX(${-angle}deg)`;
   });
   const opacity = useTransform(distance, (d) =>
     reduced
       ? Math.max(0, 1 - Math.abs(d))
       : Math.max(0, Math.min(1, 2.2 - Math.abs(d))),
-  );
-  const zIndex = useTransform(distance, (d) =>
-    Math.round(100 - Math.abs(d) * 30),
   );
   const brightness = useTransform(
     distance,
@@ -51,7 +48,7 @@ function StackCard({
       className="vertical-stack-card"
       data-slot={slot}
       aria-hidden="true"
-      style={{ transform, opacity, zIndex }}
+      style={{ transform, opacity }}
     >
       <motion.div className="stack-card-surface" style={{ filter: brightness }}>
         <ReferenceCard kind={wrap(slot) === 0 ? "lunch" : "city"} />
@@ -98,8 +95,8 @@ export function VerticalCardStack({
       animation.current?.stop();
       setMoving(true);
       animation.current = animate(position, next, {
-        duration: reduce ? 0.12 : 0.64 / speed,
-        ease: [0.22, 0.8, 0.23, 1],
+        duration: reduce ? 0.12 : 0.76 / speed,
+        ease: [0.25, 0.75, 0.2, 1],
         onComplete: () => {
           setMoving(false);
           setSelected(wrap(next));

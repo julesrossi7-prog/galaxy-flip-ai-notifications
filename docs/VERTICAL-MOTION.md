@@ -12,11 +12,11 @@ User request: reproduce the supplied recording's card movement vertically, at th
 
 `src/motion-study/VerticalCardStack.tsx` controls one continuous position for every card. The sign of the position drives vertical translation and `rotateX`, while depth, scale, dimming and stacking order keep adjacent cards behind the active card. This carries the reference's depth and overlap into a vertical movement; it does not rotate the content itself sideways.
 
-The active frame is 401 × 343 at (39, 38) in a 474 × 524 display. The entire display scales uniformly; camera assets retain their intrinsic 87 × 87 and 32 × 32 sizes. Card movement is clipped above the camera region. The original Figma rear-card composition is normalized from 333 × 284.835 to the active-card size when brought forward.
+The active frame is 401 × 343 at (39, 38) in a 474 × 524 display. The entire display scales uniformly; camera assets retain their intrinsic 87 × 87 and 32 × 32 sizes. Card movement is clipped above the camera region in Mockup view. Turning the Mockup switch off removes the hardware and ambient background, centers the same cards in the same 474 × 524 canvas, and uses a neutral white background without resetting the current card. The original Figma rear-card composition is normalized from 333 × 284.835 to the active-card size when brought forward.
 
-Default settling is 640 ms with cubic Bézier `(0.22, 0.8, 0.23, 1)`. Half speed doubles that duration. Values are a perceptual reconstruction, not source animation data. Dragging continuously scrubs the turn; releasing settles to the previous or next card. Interrupted turns retarget from the current position. Trackpad momentum is grouped into one navigation gesture.
+Default settling is 760 ms with cubic Bézier `(0.25, 0.75, 0.2, 1)`. Cards follow a shared 215 px cylinder with a 78° turn per step and 1600 px perspective. Native 3D depth sorting replaces the earlier midpoint z-index switch, keeping the overlap continuous. Half speed doubles that duration. Values are a perceptual reconstruction, not source animation data. Dragging continuously scrubs the turn; releasing settles to the previous or next card. Interrupted turns retarget from the current position. Trackpad momentum is grouped into one navigation gesture.
 
-`ReferenceCard.tsx` contains editable text and image layers. `motion-study.css` owns reference geometry. The original four-notification experience is accessible at `/notifications`.
+`ReferenceCard.tsx` contains editable text and image layers. Both compositions inherit one 51 px clipping radius; the city card no longer has a separate 86 px radius or white edge glow. `motion-study.css` owns reference geometry. The original four-notification experience is accessible at `/notifications`.
 
 ## Assets
 
