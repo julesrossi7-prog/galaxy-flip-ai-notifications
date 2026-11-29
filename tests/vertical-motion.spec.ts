@@ -80,10 +80,13 @@ test("drag folds along the vertical axis, short drag returns, no camera collisio
   for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     const screen = (await page.locator(".reference-display").boundingBox())!;
-    const area = (await deck.boundingBox())!;
-    const camera = (await page.locator(".camera-first").boundingBox())!;
     expect(screen.width / screen.height).toBeCloseTo(474 / 524, 4);
-    expect(area.y + area.height).toBeLessThan(camera.y);
+    // Read both boxes in one frame after ResizeObserver has applied the scale.
+    await expect.poll(() => page.evaluate(() => {
+      const area = document.querySelector('.vertical-stack-viewport')!.getBoundingClientRect();
+      const camera = document.querySelector('.camera-first')!.getBoundingClientRect();
+      return area.bottom < camera.top;
+    })).toBe(true);
     await expect
       .poll(() =>
         page.evaluate(
