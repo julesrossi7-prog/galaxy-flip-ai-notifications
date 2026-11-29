@@ -1,0 +1,160 @@
+import { test, expect } from "@playwright/test";
+
+test("Figma composition, vertical wheel and keyboard, reversible controls", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  const deck = page.getByRole("region", { name: /Vertical card flip/ });
+  await expect(deck).toHaveAttribute("data-active-index", "0");
+  const frame = (await page.locator(".reference-display").boundingBox())!;
+  expect(frame.width / frame.height).toBeCloseTo(474 / 524, 4);
+  const card = (await page.locator('[data-slot="0"]').boundingBox())!;
+  expect(card.width).toBeCloseTo(401, 0);
+  expect(card.height).toBeCloseTo(343, 0);
+  expect(card.x - frame.x).toBeCloseTo(39, 0);
+  expect(card.y - frame.y).toBeCloseTo(38, 0);
+  for (const image of await page.locator(".reference-display img").all()) {
+    await expect
+      .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBeGreaterThan(0);
+    expect(await image.getAttribute("src")).toMatch(/^\/figma\//);
+  }
+  await page.screenshot({
+    path: "/tmp/flip-vertical-desktop.png",
+    fullPage: true,
+  });
+  await deck.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+  await expect(page.locator(".motion-caption")).toContainText("San Francisco");
+  await page.keyboard.press("ArrowUp");
+  await expect(deck).toHaveAttribute("data-active-index", "0");
+  await deck.dispatchEvent("wheel", { deltaX: 120, deltaY: 0 });
+  await expect(deck).toHaveAttribute("data-active-index", "0");
+  await deck.dispatchEvent("wheel", { deltaX: 0, deltaY: 120 });
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+  await page.getByRole("button", { name: "Previous card" }).click();
+  await expect(deck).toHaveAttribute("data-active-index", "0");
+  await page.getByRole("button", { name: "Use half speed" }).click();
+  await page.getByRole("button", { name: "Next card" }).click();
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+  expect(errors).toEqual([]);
+});
+
+test("drag folds along the vertical axis, short drag returns, no camera collision", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const deck = page.locator(".vertical-stack-viewport");
+  const rect = (await deck.boundingBox())!;
+  const card = page.locator('[data-slot="0"]');
+  const before = (await card.boundingBox())!;
+  await page.mouse.move(rect.x + 240, rect.y + 260);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + 240, rect.y + 140, { steps: 12 });
+  const during = (await card.boundingBox())!;
+  expect(during.y).toBeLessThan(before.y);
+  expect(during.height).toBeLessThan(before.height);
+  expect(
+    Math.abs(during.x + during.width / 2 - (before.x + before.width / 2)),
+  ).toBeLessThan(2);
+  await page.screenshot({
+    path: "/tmp/flip-vertical-midturn.png",
+    fullPage: true,
+  });
+  await page.mouse.up();
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+  await page.mouse.move(rect.x + 240, rect.y + 220);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + 240, rect.y + 238, { steps: 8 });
+  await page.waitForTimeout(160);
+  await page.mouse.up();
+  await expect(deck).toHaveAttribute("data-moving", "false");
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+  await page.screenshot({
+    path: "/tmp/flip-vertical-city.png",
+    fullPage: true,
+  });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const screen = (await page.locator(".reference-display").boundingBox())!;
+    const area = (await deck.boundingBox())!;
+    const camera = (await page.locator(".camera-first").boundingBox())!;
+    expect(screen.width / screen.height).toBeCloseTo(474 / 524, 4);
+    expect(area.y + area.height).toBeLessThan(camera.y);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      )
+      .toBe(true);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({
+    path: "/tmp/flip-vertical-mobile.png",
+    fullPage: true,
+  });
+});
+
+test("touch swipe, cancelled gesture, autoplay pause and reduced motion", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await page.goto("/");
+  const deck = page.locator(".vertical-stack-viewport");
+  const box = (await deck.boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  const x = box.x + box.width / 2;
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y: box.y + 200 }],
+  });
+  for (let i = 0; i <= 8; i++)
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: box.y + 200 - i * 15 }],
+    });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y: box.y + 150 }],
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x, y: box.y + 200 }],
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchCancel",
+    touchPoints: [],
+  });
+  await expect(deck).toHaveAttribute("data-moving", "false");
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+  await page.getByRole("button", { name: "Play animation" }).click();
+  await expect(deck).toHaveAttribute("data-active-index", "0", {
+    timeout: 5000,
+  });
+  await page.getByRole("button", { name: "Pause animation" }).click();
+  await page.waitForTimeout(2300);
+  await expect(deck).toHaveAttribute("data-active-index", "0");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(
+    page.getByRole("button", { name: "Play animation" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Next card" }).click();
+  await expect(deck).toHaveAttribute("data-active-index", "1");
+  const active = page.locator('[data-slot="3"]');
+  await expect(active).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+  await context.close();
+});

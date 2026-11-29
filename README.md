@@ -20,7 +20,19 @@ npm run build   # TypeScript check and production bundle
 npm run preview # Serve the production build locally
 ```
 
-## Explore
+## Vertical card animation study
+
+The default route now shows the focused motion study requested on November 29. The original four-scenario notification demo remains at `/notifications`.
+
+- Uses the [supplied Figma frame](https://www.figma.com/design/E58LdU8bBcXNp27aRz0c8S/Paris-NOD---SF-NGEPT?node-id=6147-1119) and its local image/SVG assets.
+- Fixed 474 × 524 cover-display composition, 401 × 343 front card, and the reference's lower-right camera positions. Scales proportionally on smaller screens.
+- Reinterprets the recording's overlapping perspective cards vertically: drag up/down, scroll over the display, or use ↑/↓. Horizontal gestures do not change cards.
+- Previous/next, autoplay/pause and half-speed controls. The active card stays upright, with adjacent cards tilting around the horizontal axis.
+- Reduced-motion preferences replace the perspective turn with a short dissolve and disable autoplay, including when the preference changes during the session.
+
+See [motion notes](docs/VERTICAL-MOTION.md) for the geometry, source evidence and tuning points. Samsung's proprietary typefaces were not supplied; the reference text currently uses Arial. The study demonstrates only the card animation; the city CTA is part of the supplied composition.
+
+## Original notification demo
 
 - Calendar: running late; Travel: return flight; Gallery: trip highlights; Calendar: lunch with Jules.
 - Swipe, mouse-drag, use horizontal trackpad scrolling, press the arrow keys, click pagination, or choose a scenario.
@@ -40,7 +52,7 @@ npm run preview # Serve the production build locally
 
 ## References and limitations
 
-The supplied attachment contained the written brief only. Original workshop screenshots, Samsung hardware mockups and personal photographs were **not supplied**. The device is an editable CSS approximation; camera placement has not been measured against the missing hardware reference.
+The supplied attachment contained the written brief only. At initial implementation, original workshop screenshots, Samsung hardware mockups and personal photographs were **not supplied**. The later vertical motion study uses the newly supplied Figma reference instead. The device is an editable CSS approximation; camera placement has not been measured against the missing hardware reference.
 
 The 474 × 524 CSS canvas follows the brief's exploratory design frame. Samsung's [Galaxy Z Flip7 launch specifications](https://news.samsung.com/global/samsung-galaxy-z-flip7-a-pocket-sized-ai-powerhouse-with-a-new-edge-to-edge-flexwindow) list a 4.1-inch, 948 × 1048 cover display. The workshop canvas is not an official Android dp viewport. Custom controls are experimental components, not native One UI components.
 

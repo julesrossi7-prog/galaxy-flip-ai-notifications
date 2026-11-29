@@ -6,7 +6,7 @@ test("all four scenarios, eight actions, conversations and dismissals", async ({
   test.setTimeout(60000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/notifications");
   const names = [
     "Leave by 8:20",
     "Time to fly home?",
@@ -40,7 +40,7 @@ test("all four scenarios, eight actions, conversations and dismissals", async ({
 test("keyboard, pointer drag, trackpad, views and responsive layout", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/notifications");
   await page.keyboard.press("ArrowRight");
   await expect(
     page.getByRole("heading", { name: "Time to fly home?" }),
@@ -112,7 +112,7 @@ test("sample images, confirmation safe area and touch swipe", async ({
     isMobile: true,
   });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/notifications");
   for (const n of [2, 3, 4]) {
     await page
       .getByRole("button", { name: `Notification ${n}`, exact: true })
