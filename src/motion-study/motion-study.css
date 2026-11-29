@@ -508,3 +508,99 @@
 .is-neutral .vertical-stack-viewport[data-input="keyboard"]:focus-visible {
   outline-color: #68776180;
 }
+
+/* Filled sliders: the entire row is draggable, with a slim inset cursor. */
+.motion-parameters {
+  width: min(360px, 100%);
+  margin: -8px 0 26px;
+}
+.motion-parameters-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #71776c;
+  font-size: 10px;
+  margin-bottom: 8px;
+}
+.motion-parameters-heading button {
+  background: transparent;
+  color: #71776c;
+  font: inherit;
+  padding: 5px 0 5px 12px;
+}
+.parameter-slider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 44px;
+  margin-top: 6px;
+  padding: 0 18px;
+  border-radius: 13px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #2d322dee;
+  color: #f2f3ec;
+  border: 1px solid #ffffff16;
+  box-shadow: inset 0 1px 0 #ffffff09;
+  font-size: 13px;
+}
+.parameter-slider-track {
+  position: absolute;
+  inset: 0 14px;
+  z-index: -1;
+}
+.parameter-slider-fill {
+  position: absolute;
+  inset: 0 auto 0 -14px;
+  width: calc(var(--progress) + 14px);
+  border-radius: 12px;
+  background: #ffffff22;
+}
+.parameter-slider-handle {
+  position: absolute;
+  left: var(--progress);
+  top: 12px;
+  bottom: 12px;
+  width: 2px;
+  transform: translateX(-50%);
+  border-radius: 2px;
+  background: #f2f3e9a6;
+}
+.parameter-slider-ticks {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #ffffff0f 1px, transparent 1.5px) center / 12.5% 100%;
+}
+.parameter-slider-label {
+  color: #eef0e4b8;
+  pointer-events: none;
+}
+.parameter-slider-value {
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.parameter-slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.parameter-slider:has(input:focus-visible) {
+  outline: 2px solid #8a9a7c;
+  outline-offset: 3px;
+}
+.parameter-slider:hover .parameter-slider-fill {
+  background: #ffffff2d;
+}
+.motion-parameters-help {
+  margin: 9px 0 0;
+  text-align: center;
+  font-size: 9px;
+  color: #858b7e;
+}

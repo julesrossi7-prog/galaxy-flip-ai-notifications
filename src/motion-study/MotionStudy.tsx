@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Pause, Play } from "lucide-react";
 import { motion } from "motion/react";
 import { useReducedMotion } from "./useReducedMotion";
 import { CARD_NAMES, VerticalCardStack } from "./VerticalCardStack";
+import { DEFAULT_MOTION, MotionParameters } from "./MotionParameters";
 import "./motion-study.css";
 
 export default function MotionStudy() {
@@ -11,6 +12,7 @@ export default function MotionStudy() {
   const [scale, setScale] = useState(1);
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(false);
+  const [settings, setSettings] = useState({ ...DEFAULT_MOTION });
   const wrapper = useRef<HTMLDivElement>(null);
   const controls = useRef<((delta: number) => void) | null>(null);
   const reduced = useReducedMotion();
@@ -61,6 +63,7 @@ export default function MotionStudy() {
           <span>01 — VERTICAL FLIP</span>
           <p>A new perspective.</p>
         </div>
+        <MotionParameters value={settings} onChange={setSettings} />
         <button
           className="mockup-toggle"
           role="switch"
@@ -97,6 +100,7 @@ export default function MotionStudy() {
               </>
             )}
             <VerticalCardStack
+              settings={settings}
               speed={speed}
               playing={playing}
               onChange={setIndex}

@@ -29,6 +29,14 @@ The stack uses 108 px vertical spacing, 120 px depth recession, ±18° rear tilt
 
 Default settling is 600 ms with cubic Bézier `(0.65, 0, 0.65, 1)`, placing the frontmost-order change later in the transition. Half speed doubles that duration. Autoplay brings the upper card down into focus, matching the recording; manual navigation works in either direction. Dragging continuously scrubs the same path in either direction, with no one-card limit. A held gesture can cross any number of cards and reverse immediately. Release momentum uses the last 100 ms of movement, then aligns to the nearest projected card with a 280 ms decay constant; a held or cancelled release aligns at the current position. Grabbing during a glide catches it immediately. Trackpad input follows every vertical delta, including native momentum, and aligns only after 140 ms without further input. Button and keyboard turns keep the reference timing above.
 
+### Live motion controls
+
+The panel above the carousel has three filled sliders inspired by the supplied dark translucent control reference. Each whole row is a native, keyboard-accessible range input, with a slim vertical marker, fill, and numeric value. Reset restores the reference defaults without changing the current card.
+
+- **Stack (1–3 layers):** shows that many rear layers on each side and scales the card artwork from 100% to 84% to 68% to make room. The cover canvas keeps its 474 × 524 aspect ratio.
+- **Depth (0–45°):** changes the rear cards' tilt and proportional depth recession; default 18°.
+- **Momentum (0–100%):** changes release projection and decay, from immediate alignment to an extended glide; default 40%. It does not add artificial momentum to trackpad scrolling, which already provides its own.
+
 `ReferenceCard.tsx` contains editable text and image layers. Both compositions inherit one 51 px clipping radius; the city card no longer has a separate 86 px radius or white edge glow. `motion-study.css` owns reference geometry. The original four-notification experience is accessible at `/notifications`.
 
 ## Assets

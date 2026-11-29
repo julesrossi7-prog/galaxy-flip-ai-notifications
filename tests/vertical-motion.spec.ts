@@ -329,3 +329,72 @@ test("continuous scrolling crosses multiple cards and settles only after input e
   await expect(deck).toHaveAttribute("data-moving", "false");
   await expect(deck).toHaveAttribute("data-active-index", "0");
 });
+
+test("motion sliders update the existing stack, stay keyboard accessible, and reset", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("switch", { name: "Mockup" }).click();
+  const deck = page.locator(".vertical-stack-viewport");
+  const stack = page.getByRole("slider", { name: "Stack", exact: true });
+  const depth = page.getByRole("slider", { name: "Depth", exact: true });
+  const momentum = page.getByRole("slider", { name: "Momentum", exact: true });
+  const card = page.locator('[data-slot="0"]');
+  const initialWidth = (await card.boundingBox())!.width;
+  await stack.focus();
+  await stack.press("End");
+  await expect(stack).toHaveValue("3");
+  await expect(page.locator(".vertical-stack-card")).toHaveCount(9);
+  await expect.poll(async () => (await card.boundingBox())!.width).toBeLessThan(initialWidth * 0.7);
+  await expect(deck).toHaveAttribute("data-center", "0");
+  const rear = page.locator('[data-slot="-1"]');
+  const transform = await rear.evaluate(el => getComputedStyle(el).transform);
+  await depth.focus();
+  await depth.press("End");
+  await expect(depth).toHaveValue("45");
+  await expect.poll(() => rear.evaluate(el => getComputedStyle(el).transform)).not.toBe(transform);
+  await expect(deck).toHaveAttribute("data-center", "0");
+  await momentum.focus();
+  await momentum.press("End");
+  await expect(momentum).toHaveValue("100");
+  await page.screenshot({ path: "/tmp/flip-parameters-max.png", fullPage: true });
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(stack).toHaveValue("1");
+  await expect(depth).toHaveValue("18");
+  await expect(momentum).toHaveValue("40");
+  await expect.poll(async () => (await card.boundingBox())!.width).toBeCloseTo(initialWidth, 0);
+  // The whole filled row supports direct pointer adjustment.
+  const range = (await momentum.boundingBox())!;
+  await page.mouse.click(range.x + range.width * 0.75, range.y + range.height / 2);
+  expect(Number(await momentum.inputValue())).toBeGreaterThan(65);
+  await page.screenshot({ path: "/tmp/flip-parameters-desktop.png", fullPage: true });
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(stack).toBeVisible();
+  }
+  await page.screenshot({ path: "/tmp/flip-parameters-mobile.png", fullPage: true });
+});
+
+test("momentum control changes the travel after the same flick", async ({ page }) => {
+  const results: number[] = [];
+  for (const setting of ["Home", "End"]) {
+    await page.goto("/");
+    const momentum = page.getByRole("slider", { name: "Momentum", exact: true });
+    await momentum.focus();
+    await momentum.press(setting);
+    const deck = page.locator(".vertical-stack-viewport");
+    const box = (await deck.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + 200;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 5; i++) {
+      await page.waitForTimeout(16);
+      await page.mouse.move(x, y - i * 20);
+    }
+    await page.mouse.up();
+    await expect(deck).toHaveAttribute("data-moving", "false", { timeout: 7000 });
+    results.push(Number(await deck.getAttribute("data-center")));
+  }
+  expect(results[0]).toBe(0);
+  expect(results[1]).toBeGreaterThan(results[0]);
+});

@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ReferenceCard } from "./ReferenceCard";
 import { useReducedMotion } from "./useReducedMotion";
+import type { MotionSettings } from "./MotionParameters";
 
 const wrap = (value: number) => ((value % 2) + 2) % 2;
 const DRAG_DISTANCE = 235;
@@ -18,22 +19,28 @@ function StackCard({
   slot,
   position,
   reduced,
+  settings,
 }: {
   slot: number;
   position: MotionValue<number>;
   reduced: boolean;
+  settings: MotionSettings;
 }) {
   const distance = useTransform(position, (value) => slot - value);
   const transform = useTransform(distance, (d) => {
-    if (reduced) return `translate3d(0, 0, 0)`;
+    const cardSize = 1 - (settings.stack - 1) * 0.16;
+    if (reduced) return `scale(${cardSize})`;
     // Measured from the new recording: a compact stack, not a rotating drum.
     // Rear cards remain broad, with their OUTER edge tipped toward the viewer.
-    const distance = Math.min(Math.abs(d), 2);
-    const lane = Math.min(distance, 1) * 108 + Math.max(0, distance - 1) * -90;
+    const distance = Math.min(Math.abs(d), settings.stack + 1);
+    const spacing = 108 * cardSize;
+    // The extra recycled card stays tucked inside the visible stack.
+    const lane = Math.min(distance, settings.stack) * spacing +
+      Math.max(0, distance - settings.stack) * (18 - settings.stack * spacing);
     const y = Math.sign(d) * lane;
-    const z = -120 * distance;
-    const angle = Math.max(-1, Math.min(1, d)) * 18;
-    const scale = 1 - distance * 0.04;
+    const z = -120 * distance * settings.depth / 18;
+    const angle = Math.max(-1, Math.min(1, d)) * settings.depth;
+    const scale = cardSize * (1 - distance * 0.04);
     return `translate3d(0, ${y}px, ${z}px) rotateX(${angle}deg) scale(${scale})`;
   });
   const opacity = useTransform(distance, (d) =>
@@ -67,11 +74,13 @@ export function VerticalCardStack({
   playing,
   onChange,
   controls,
+  settings,
 }: {
   speed: number;
   playing: boolean;
   onChange: (index: number) => void;
   controls: React.RefObject<((delta: number) => void) | null>;
+  settings: MotionSettings;
 }) {
   const reduce = !!useReducedMotion();
   const position = useMotionValue(0);
@@ -106,8 +115,8 @@ export function VerticalCardStack({
           ? {
               type: "inertia" as const,
               velocity,
-              power: 0.22,
-              timeConstant: 280 / speed,
+              power: 0.55 * settings.momentum / 100,
+              timeConstant: (140 + 3.5 * settings.momentum) / speed,
               restDelta: 0.002,
               modifyTarget: (target: number) => Math.round(target),
             }
@@ -123,7 +132,7 @@ export function VerticalCardStack({
         },
       });
     },
-    [position, reduce, speed, onChange],
+    [position, reduce, speed, onChange, settings.momentum],
   );
   const step = useCallback(
     (delta: number) => {
@@ -259,13 +268,14 @@ export function VerticalCardStack({
       onLostPointerCapture={() => release(true)}
     >
       <div className="vertical-stack-perspective">
-        {[center - 2, center - 1, center, center + 1, center + 2].map(
+        {Array.from({ length: settings.stack * 2 + 3 }, (_, i) => center + i - settings.stack - 1).map(
           (slot) => (
             <StackCard
               key={slot}
               slot={slot}
               position={position}
               reduced={reduce}
+              settings={settings}
             />
           ),
         )}
