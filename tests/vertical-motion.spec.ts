@@ -11,10 +11,10 @@ test("Figma composition, vertical wheel and keyboard, reversible controls", asyn
   const frame = (await page.locator(".reference-display").boundingBox())!;
   expect(frame.width / frame.height).toBeCloseTo(474 / 524, 4);
   const card = (await page.locator('[data-slot="0"]').boundingBox())!;
-  expect(card.width).toBeCloseTo(401, 0);
-  expect(card.height).toBeCloseTo(343, 0);
-  expect(card.x - frame.x).toBeCloseTo(39, 0);
-  expect(card.y - frame.y).toBeCloseTo(38, 0);
+  expect(card.width).toBeCloseTo(401 * 0.8, 0);
+  expect(card.height).toBeCloseTo(343 * 0.8, 0);
+  expect(card.x - frame.x).toBeCloseTo(79.1, 0);
+  expect(card.y - frame.y).toBeCloseTo(65.3, 0);
   for (const image of await page.locator(".prototype-scene img").all()) {
     await expect
       .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
@@ -539,4 +539,55 @@ test("device uses the original Figma asset and its exact image crop", async ({ p
   expect((screen.x - box.x) / box.width).toBeCloseTo(31 / 564, 3);
   expect((screen.y - box.y) / box.height).toBeCloseTo(58 / 640, 3);
   await page.screenshot({ path: '/tmp/flip-figma-device.png' });
+});
+
+
+test("mockup keeps every card inside the safe screen area throughout each turn", async ({ page }) => {
+  await page.goto("/");
+  const deck = page.locator('.vertical-stack-viewport');
+  const stack = page.getByRole('slider', { name: 'Stack', exact: true });
+  const depth = page.getByRole('slider', { name: 'Depth', exact: true });
+  const checkClearance = async () => {
+    const bounds = await page.evaluate(() => {
+      const screen = document.querySelector('.reference-display')!.getBoundingClientRect();
+      const device = document.querySelector('.device-shell')!.getBoundingClientRect();
+      const cards = [...document.querySelectorAll('.vertical-stack-card')].map(el => el.getBoundingClientRect());
+      const scale = screen.width / 474;
+      return {
+        top: (Math.min(...cards.map(r => r.top)) - screen.top) / scale,
+        bottom: (device.top + device.height * 500 / 640 - Math.max(...cards.map(r => r.bottom))) / scale,
+        left: Math.min(...cards.map(r => r.left)) >= screen.left,
+        right: Math.max(...cards.map(r => r.right)) <= screen.right,
+      };
+    });
+    expect(bounds.top).toBeGreaterThan(8);
+    expect(bounds.bottom).toBeGreaterThan(20);
+    expect(bounds.left && bounds.right).toBe(true);
+  };
+  for (let layers = 1; layers <= 3; layers++) {
+    await stack.focus();
+    await stack.press('Home');
+    for (let n = 1; n < layers; n++) await stack.press('ArrowRight');
+    for (const tilt of ['Home', 'End']) {
+      await depth.focus();
+      await depth.press(tilt);
+      const box = (await deck.boundingBox())!;
+      await page.mouse.move(box.x + 237, box.y + 200);
+      await page.mouse.down();
+      for (const progress of [0, 0.25, 0.5, 0.75, 1, 0.5, 0, -0.5, -1]) {
+        await page.mouse.move(box.x + 237, box.y + 200 - 235 * progress, { steps: 2 });
+        await checkClearance();
+      }
+      await page.waitForTimeout(130);
+      await page.mouse.up();
+      await expect(deck).toHaveAttribute('data-moving', 'false');
+    }
+  }
+  await expect(page.locator('.device-backdrop')).toBeVisible();
+  await expect(page.locator('.reference-ambient img').first()).toHaveAttribute('src', '/figma/lunch-destination.png');
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  await page.screenshot({ path: '/tmp/flip-fitted-ambient.png' });
+  await page.getByRole('switch', { name: 'Mockup' }).click();
+  await expect(page.locator('.device-backdrop')).toHaveCount(0);
+  await expect(page.locator('.vertical-stack-viewport')).toHaveCSS('overflow', 'visible');
 });

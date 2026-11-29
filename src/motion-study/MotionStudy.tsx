@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Pause, Play, RotateCcw } from "lucide-react";
+import { motion } from "motion/react";
 import { useReducedMotion } from "./useReducedMotion";
 import { VerticalCardStack } from "./VerticalCardStack";
 import { DEFAULT_MOTION, MotionParameters } from "./MotionParameters";
@@ -8,7 +9,7 @@ import "./motion-study.css";
 
 export default function MotionStudy() {
   const [mockup, setMockup] = useState(true);
-  const [, setIndex] = useState(0);
+  const [index, setIndex] = useState(0);
   const [scale, setScale] = useState(1);
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(false);
@@ -62,7 +63,22 @@ export default function MotionStudy() {
               </div>
             )}
             <div className="reference-display" data-figma-node="6147:1119">
+            {mockup && (
+              <div className="device-backdrop" aria-hidden="true">
+                <motion.div className="reference-ambient"
+                  animate={{ opacity: index === 0 ? 1 : 0 }}
+                  transition={{ duration: reduced ? 0 : 0.64 / speed }}>
+                  <img src="/figma/lunch-destination.png" alt="" />
+                </motion.div>
+                <motion.div className="reference-ambient city-ambient"
+                  animate={{ opacity: index === 1 ? 0.65 : 0 }}
+                  transition={{ duration: reduced ? 0 : 0.64 / speed }}>
+                  <img src="/figma/san-francisco-background.png" alt="" />
+                </motion.div>
+              </div>
+            )}
             <VerticalCardStack
+              mockup={mockup}
               settings={settings}
               speed={speed}
               playing={playing}

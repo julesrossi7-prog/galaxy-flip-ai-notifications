@@ -20,11 +20,13 @@ function StackCard({
   position,
   reduced,
   settings,
+  mockup,
 }: {
   slot: number;
   position: MotionValue<number>;
   reduced: boolean;
   settings: MotionSettings;
+  mockup: boolean;
 }) {
   const distance = useTransform(position, (value) => slot - value);
   const transform = useTransform(distance, (d) => {
@@ -33,7 +35,7 @@ function StackCard({
     // Measured from the new recording: a compact stack, not a rotating drum.
     // Rear cards remain broad, with their OUTER edge tipped toward the viewer.
     const distance = Math.min(Math.abs(d), settings.stack + 1);
-    const spacing = 108 * cardSize;
+    const spacing = (mockup ? 64 : 108) * cardSize;
     // The extra recycled card stays tucked inside the visible stack.
     const lane = Math.min(distance, settings.stack) * spacing +
       Math.max(0, distance - settings.stack) * (18 - settings.stack * spacing);
@@ -75,12 +77,14 @@ export function VerticalCardStack({
   onChange,
   controls,
   settings,
+  mockup = false,
 }: {
   speed: number;
   playing: boolean;
   onChange: (index: number) => void;
   controls: React.RefObject<((delta: number) => void) | null>;
   settings: MotionSettings;
+  mockup?: boolean;
 }) {
   const reduce = !!useReducedMotion();
   const position = useMotionValue(0);
@@ -276,6 +280,7 @@ export function VerticalCardStack({
               position={position}
               reduced={reduce}
               settings={settings}
+              mockup={mockup}
             />
           ),
         )}
