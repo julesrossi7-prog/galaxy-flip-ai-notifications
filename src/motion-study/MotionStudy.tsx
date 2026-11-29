@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Pause, Play } from "lucide-react";
+import { ArrowDown, ArrowUp, Pause, Play, RotateCcw } from "lucide-react";
 import { motion } from "motion/react";
 import { useReducedMotion } from "./useReducedMotion";
-import { CARD_NAMES, VerticalCardStack } from "./VerticalCardStack";
+import { VerticalCardStack } from "./VerticalCardStack";
 import { DEFAULT_MOTION, MotionParameters } from "./MotionParameters";
 import "./motion-study.css";
 
@@ -43,38 +43,7 @@ export default function MotionStudy() {
   }, []);
   return (
     <main className={`motion-study ${mockup ? "with-mockup" : "is-neutral"}`}>
-      <header className="motion-study-header">
-        <a href="/" className="motion-study-wordmark">
-          flip<span> / motion study</span>
-        </a>
-        <a
-          href="https://www.figma.com/design/E58LdU8bBcXNp27aRz0c8S/Paris-NOD---SF-NGEPT?node-id=6147-1119"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Figma reference ↗
-        </a>
-      </header>
-      <section
-        className="motion-study-stage"
-        aria-label="Closed Flip vertical animation study"
-      >
-        <div className="motion-study-title">
-          <span>01 — VERTICAL FLIP</span>
-          <p>A new perspective.</p>
-        </div>
-        <MotionParameters value={settings} onChange={setSettings} />
-        <button
-          className="mockup-toggle"
-          role="switch"
-          aria-checked={mockup}
-          onClick={() => setMockup(!mockup)}
-        >
-          <span>Mockup</span>
-          <span className="mockup-toggle-track" aria-hidden="true">
-            <span />
-          </span>
-        </button>
+      <section className="motion-study-stage" aria-label="Card prototype">
         <div className="reference-display-wrapper" ref={wrapper}>
           <div
             className="reference-display"
@@ -128,10 +97,24 @@ export default function MotionStudy() {
             )}
           </div>
         </div>
-        <div className="motion-caption" aria-live="polite">
-          <span>0{index + 1}</span>
-          {CARD_NAMES[index]}
+      </section>
+      <aside className="floating-controller" aria-label="Prototype controls">
+        <div className="floating-controller-toolbar">
+          <button
+            className="mockup-toggle"
+            role="switch"
+            aria-checked={mockup}
+            onClick={() => setMockup(!mockup)}
+          >
+            <span>Mockup</span>
+            <span className="mockup-toggle-track" aria-hidden="true"><span /></span>
+          </button>
+          <button className="controller-reset" aria-label="Reset" title="Reset settings"
+            onClick={() => setSettings({ ...DEFAULT_MOTION })}>
+            <RotateCcw size={14} />
+          </button>
         </div>
+        <MotionParameters value={settings} onChange={setSettings} />
         <div className="motion-controls">
           <button
             aria-label="Previous card"
@@ -171,17 +154,7 @@ export default function MotionStudy() {
             {speed === 1 ? "1×" : "0.5×"}
           </button>
         </div>
-        <p className="motion-instructions">
-          {reduced
-            ? "Reduced motion · use the arrows to change cards"
-            : "Drag vertically · Scroll · ↑ ↓"}
-        </p>
-      </section>
-      <footer className="motion-study-footer">
-        <span>474 × 524 · CLOSED COVER DISPLAY</span>
-        <a href="/notifications">Notification prototype ↗</a>
-        <span>INTERACTION EXPLORATION</span>
-      </footer>
+      </aside>
     </main>
   );
 }

@@ -28,7 +28,6 @@ test("Figma composition, vertical wheel and keyboard, reversible controls", asyn
   await deck.focus();
   await page.keyboard.press("ArrowDown");
   await expect(deck).toHaveAttribute("data-active-index", "1");
-  await expect(page.locator(".motion-caption")).toContainText("San Francisco");
   await page.keyboard.press("ArrowUp");
   await expect(deck).toHaveAttribute("data-active-index", "0");
   await deck.dispatchEvent("wheel", { deltaX: 120, deltaY: 0 });
@@ -397,4 +396,26 @@ test("momentum control changes the travel after the same flick", async ({ page }
   }
   expect(results[0]).toBe(0);
   expect(results[1]).toBeGreaterThan(results[0]);
+});
+
+test("minimal canvas never scrolls and the floating controls stay clear of the prototype", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".motion-study header, .motion-study footer, .motion-study-title, .motion-caption, .motion-instructions")).toHaveCount(0);
+  await expect(page.getByRole("link")).toHaveCount(0);
+  for (const [width, height] of [[1440, 1000], [1024, 768], [390, 844], [320, 568], [812, 375]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.evaluate(() => {
+      const frame = document.querySelector(".reference-display-wrapper")!.getBoundingClientRect();
+      const panel = document.querySelector(".floating-controller")!.getBoundingClientRect();
+      return {
+        fits: [frame, panel].every(r => r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1),
+        separated: frame.right <= panel.left || frame.left >= panel.right || frame.bottom <= panel.top || frame.top >= panel.bottom,
+        scrollable: document.documentElement.scrollHeight > innerHeight || document.documentElement.scrollWidth > innerWidth,
+      };
+    })).toEqual({ fits: true, separated: true, scrollable: false });
+    await page.mouse.move(4, 4);
+    await page.mouse.wheel(0, 800);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.screenshot({ path: `/tmp/flip-minimal-${width}.png` });
+  }
 });

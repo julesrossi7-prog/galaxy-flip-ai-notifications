@@ -38,10 +38,6 @@ export function MotionParameters({ value, onChange }: {
     onChange({ ...value, [key]: next });
   return (
     <section className="motion-parameters" aria-label="Motion settings">
-      <div className="motion-parameters-heading">
-        <span>Motion settings</span>
-        <button onClick={() => onChange({ ...DEFAULT_MOTION })}>Reset</button>
-      </div>
       <ParameterSlider label="Stack" description="More layers make the cards smaller and reveal more cards above and below."
         value={value.stack} min={1} max={3} display={`${value.stack} ${value.stack === 1 ? "layer" : "layers"}`}
         onChange={(next) => update("stack", next)} />
@@ -51,7 +47,6 @@ export function MotionParameters({ value, onChange }: {
       <ParameterSlider label="Momentum" description="Adjust how far a swipe glides after you release it."
         value={value.momentum} min={0} max={100} display={`${value.momentum}%`}
         onChange={(next) => update("momentum", next)} />
-      <p className="motion-parameters-help">Size + layers · 3D tilt · Swipe glide</p>
     </section>
   );
 }
