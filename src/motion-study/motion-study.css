@@ -111,9 +111,9 @@
 .vertical-stack-perspective {
   position: absolute;
   inset: 0;
-  perspective: 1600px;
+  perspective: 1500px;
   perspective-origin: 239.5px 209.5px;
-  transform-style: preserve-3d;
+  transform-style: flat;
   pointer-events: none;
 }
 .vertical-stack-card {

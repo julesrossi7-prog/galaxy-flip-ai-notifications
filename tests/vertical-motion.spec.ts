@@ -165,7 +165,7 @@ test("touch swipe, cancelled gesture, autoplay pause and reduced motion", async 
   ).toBeDisabled();
   await page.getByRole("button", { name: "Next card" }).click();
   await expect(deck).toHaveAttribute("data-active-index", "1");
-  const active = page.locator('[data-slot="3"]');
+  const active = page.locator('[data-slot="1"]');
   await expect(active).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
   await context.close();
 });
@@ -215,4 +215,39 @@ test("mockup switch keeps the current card and exposes a neutral white study", a
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await expect(page.locator(".reference-camera")).toHaveCount(2);
   await expect(deck).toHaveAttribute("data-active-index", "0");
+});
+
+test("reference motion keeps broad rear cards and sustained overlap throughout the handoff", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("switch", { name: "Mockup" }).click();
+  const deck = page.locator(".vertical-stack-viewport");
+  const front = (await page.locator('[data-slot="0"]').boundingBox())!;
+  const rear = (await page.locator('[data-slot="-1"]').boundingBox())!;
+  // The reference exposes a broad rear panel, not the edge of a drum face.
+  expect(rear.width / front.width).toBeGreaterThan(0.85);
+  expect(rear.height / front.height).toBeGreaterThan(0.8);
+  expect(front.y - rear.y).toBeGreaterThan(60);
+  expect(front.y - rear.y).toBeLessThan(110);
+  const bounds = (await deck.boundingBox())!;
+  await page.mouse.move(bounds.x + 237, bounds.y + 320);
+  await page.mouse.down();
+  for (const progress of [0.25, 0.45, 0.5, 0.55, 0.75]) {
+    await page.mouse.move(bounds.x + 237, bounds.y + 320 - progress * 235, {
+      steps: 6,
+    });
+    const a = (await page.locator('[data-slot="0"]').boundingBox())!;
+    const b = (await page.locator('[data-slot="1"]').boundingBox())!;
+    const overlap =
+      Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+    expect(overlap / front.height).toBeGreaterThan(0.55);
+    expect(a.height / front.height).toBeGreaterThan(0.8);
+    await page.screenshot({
+      path: `/tmp/flip-structure-${Math.round(progress * 100)}.png`,
+      fullPage: true,
+    });
+  }
+  await page.mouse.up();
+  await expect(deck).toHaveAttribute("data-active-index", "1");
 });

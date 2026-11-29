@@ -25,30 +25,34 @@ function StackCard({
   const distance = useTransform(position, (value) => slot - value);
   const transform = useTransform(distance, (d) => {
     if (reduced) return `translate3d(0, 0, 0)`;
-    // Tangent cards travel around one cylinder. Browser depth sorting handles
-    // their overlap continuously, without switching a 2D z-index at halfway.
-    const angle = Math.max(-179, Math.min(179, d * 78));
-    const radians = (angle * Math.PI) / 180;
-    const radius = 215;
-    const y = Math.sin(radians) * radius;
-    const z = (Math.cos(radians) - 1) * radius;
-    return `translate3d(0, ${y}px, ${z}px) rotateX(${-angle}deg)`;
+    // Measured from the new recording: a compact stack, not a rotating drum.
+    // Rear cards remain broad, with their OUTER edge tipped toward the viewer.
+    const distance = Math.min(Math.abs(d), 2);
+    const lane = Math.min(distance, 1) * 108 + Math.max(0, distance - 1) * -90;
+    const y = Math.sign(d) * lane;
+    const z = -120 * distance;
+    const angle = Math.max(-1, Math.min(1, d)) * 18;
+    const scale = 1 - distance * 0.04;
+    return `translate3d(0, ${y}px, ${z}px) rotateX(${angle}deg) scale(${scale})`;
   });
   const opacity = useTransform(distance, (d) =>
     reduced
       ? Math.max(0, 1 - Math.abs(d))
-      : Math.max(0, Math.min(1, 2.2 - Math.abs(d))),
+      : 1,
   );
   const brightness = useTransform(
     distance,
-    (d) => `brightness(${1 - Math.min(Math.abs(d), 1) * 0.24})`,
+    (d) => `brightness(${1 - Math.min(Math.abs(d), 1) * 0.08})`,
+  );
+  const depthOrder = useTransform(distance, (d) =>
+    Math.round(1000 - Math.abs(d) * 100),
   );
   return (
     <motion.div
       className="vertical-stack-card"
       data-slot={slot}
       aria-hidden="true"
-      style={{ transform, opacity }}
+      style={{ transform, opacity, zIndex: depthOrder }}
     >
       <motion.div className="stack-card-surface" style={{ filter: brightness }}>
         <ReferenceCard kind={wrap(slot) === 0 ? "lunch" : "city"} />
@@ -86,17 +90,17 @@ export function VerticalCardStack({
     axis: "x" | "y" | null;
   } | null>(null);
   const wheel = useRef({ last: 0, sum: 0, triggered: false });
-  useMotionValueEvent(position, "change", (value) =>
-    setCenter(Math.round(value)),
-  );
+  useMotionValueEvent(position, "change", (value) => {
+    setCenter(Math.round(value));
+  });
 
   const settle = useCallback(
     (next: number) => {
       animation.current?.stop();
       setMoving(true);
       animation.current = animate(position, next, {
-        duration: reduce ? 0.12 : 0.76 / speed,
-        ease: [0.25, 0.75, 0.2, 1],
+        duration: reduce ? 0.12 : 0.6 / speed,
+        ease: [0.65, 0, 0.65, 1],
         onComplete: () => {
           setMoving(false);
           setSelected(wrap(next));
@@ -123,7 +127,7 @@ export function VerticalCardStack({
   useEffect(() => {
     if (!playing || reduce) return;
     const timer = window.setInterval(() => {
-      if (!drag.current) step(1);
+      if (!drag.current) step(-1);
     }, 2100 / speed);
     return () => clearInterval(timer);
   }, [playing, reduce, speed, step]);

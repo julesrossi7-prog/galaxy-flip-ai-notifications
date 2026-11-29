@@ -6,6 +6,7 @@ User request: reproduce the supplied recording's card movement vertically, at th
 
 - Figma: `E58LdU8bBcXNp27aRz0c8S`, node `6147:1119`, “Flip card”. Inspected through design context and screenshot.
 - Recording: “Enregistrement de l’écran 2026-11-29 à 15.32.43.mov”, 4.18 seconds, 762 × 852. Local frame analysis at 3 fps revealed overlapping perspective panels, with the central card facing forward and adjacent cards tilted behind it. The recording does not establish the exact input trigger or easing function.
+- New recording: “Enregistrement de l’écran 2026-11-29 à 16.40.03.mov”, 8.45 seconds, 754 × 764. Scouted at 4 fps, then inspected the first transition at 25 fps from 3.60–4.24 s. This is the controlling reference for the current motion.
 - No Figma files were modified. Original photography was downloaded through the asset URLs supplied by Figma. The recording is not committed.
 
 ## Implementation
@@ -14,7 +15,19 @@ User request: reproduce the supplied recording's card movement vertically, at th
 
 The active frame is 401 × 343 at (39, 38) in a 474 × 524 display. The entire display scales uniformly; camera assets retain their intrinsic 87 × 87 and 32 × 32 sizes. Card movement is clipped above the camera region in Mockup view. Turning the Mockup switch off removes the hardware and ambient background, centers the same cards in the same 474 × 524 canvas, and uses a neutral white background without resetting the current card. The original Figma rear-card composition is normalized from 333 × 284.835 to the active-card size when brought forward.
 
-Default settling is 760 ms with cubic Bézier `(0.25, 0.75, 0.2, 1)`. Cards follow a shared 215 px cylinder with a 78° turn per step and 1600 px perspective. Native 3D depth sorting replaces the earlier midpoint z-index switch, keeping the overlap continuous. Half speed doubles that duration. Values are a perceptual reconstruction, not source animation data. Dragging continuously scrubs the turn; releasing settles to the previous or next card. Interrupted turns retarget from the current position. Trackpad momentum is grouped into one navigation gesture.
+### Motion structure observed in the new recording
+
+- **Resting stack:** one full-size, face-on card; the cards above and below remain broad, approximately 90% of the front card's width. The exposed bands are around 20–25% of the active card's height. They are not near-edge-on panels.
+- **Short slide:** the outgoing card shifts toward a rear position by roughly a quarter of a card height. The incoming card moves from the opposite rear position toward the center. Both remain substantially overlapped throughout.
+- **Tilt direction:** the upper rear card's outer/top edge is wider, and the lower rear card's outer/bottom edge is wider. The inner edges tip away. The prior cylindrical model tilted the cards in the wrong direction and separated them.
+- **Occlusion handoff:** around 4.00–4.04 s, the incoming card becomes frontmost. Images remain opaque; the source does not show a sustained cross-dissolve or a full card turning edge-on. Minor doubled edges in a few captured frames do not establish an intentional opacity animation.
+- **Pacing:** a restrained lead-in, faster transfer of the front card, then settling. One observed transition occupies roughly 0.6 s. The exact source easing and implementation cannot be recovered from this recording.
+
+### Applied parameters
+
+The stack uses 108 px vertical spacing, 120 px depth recession, ±18° rear tilt, a small 4% scale reduction and 1500 px perspective. Combined perspective and scale make the rear cards about 90% as wide as the front. Cards share one continuous position; the nearest card becomes frontmost without dissolving the artwork. These values reconstruct the measured silhouettes and overlap, not an assumed physical cylinder.
+
+Default settling is 600 ms with cubic Bézier `(0.65, 0, 0.65, 1)`, placing the frontmost-order change later in the transition. Half speed doubles that duration. Autoplay brings the upper card down into focus, matching the recording; manual navigation works in either direction. Dragging continuously scrubs the same path in either direction. Interrupted turns retarget from the current position. Trackpad momentum is grouped into one navigation gesture.
 
 `ReferenceCard.tsx` contains editable text and image layers. Both compositions inherit one 51 px clipping radius; the city card no longer has a separate 86 px radius or white edge glow. `motion-study.css` owns reference geometry. The original four-notification experience is accessible at `/notifications`.
 
@@ -34,4 +47,4 @@ These are local project assets, not expiring runtime Figma links. No complete-in
 
 ## Validation
 
-`tests/vertical-motion.spec.ts` checks reference dimensions and asset loading, vertical keyboard and wheel navigation, ignored horizontal wheel input, continuous mouse drag with a fixed horizontal center, short/cancelled drag recovery, emulated touch, autoplay/pause, live reduced-motion changes, and 390/320 px layouts with camera clearance. Desktop, mid-turn and mobile screenshots were visually inspected. Physical Flip device testing is still outstanding.
+`tests/vertical-motion.spec.ts` checks reference dimensions and asset loading, vertical keyboard and wheel navigation, ignored horizontal wheel input, continuous mouse drag with a fixed horizontal center, short/cancelled drag recovery, emulated touch, autoplay/pause, live reduced-motion changes, and 390/320 px layouts with camera clearance. The reference-structure test also checks broad rear panels, exposed bands, and sustained overlap at 25%, 45%, 50%, 55% and 75% of a turn. Desktop, transition and mobile screenshots were visually inspected. Physical Flip device testing is still outstanding.
