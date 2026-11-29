@@ -15,7 +15,7 @@ test("Figma composition, vertical wheel and keyboard, reversible controls", asyn
   expect(card.height).toBeCloseTo(343, 0);
   expect(card.x - frame.x).toBeCloseTo(39, 0);
   expect(card.y - frame.y).toBeCloseTo(38, 0);
-  for (const image of await page.locator(".reference-display img").all()) {
+  for (const image of await page.locator(".prototype-scene img").all()) {
     await expect
       .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
@@ -89,10 +89,11 @@ test("drag folds along the vertical axis, short drag returns, no camera collisio
           const area = document
             .querySelector(".vertical-stack-viewport")!
             .getBoundingClientRect();
-          const camera = document
-            .querySelector(".camera-first")!
+          const shell = document
+            .querySelector(".device-shell")!
             .getBoundingClientRect();
-          return area.bottom < camera.top;
+          // Camera rings begin at y=500 in the 640px Figma crop.
+          return area.bottom < shell.top + shell.height * 500 / 640;
         }),
       )
       .toBe(true);
@@ -187,7 +188,7 @@ test("mockup switch keeps the current card and exposes a neutral white study", a
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await expect(
-    page.locator(".reference-camera, .reference-ambient"),
+    page.locator(".device-shell"),
   ).toHaveCount(0);
   await expect(page.locator(".motion-study")).toHaveCSS(
     "background-color",
@@ -216,7 +217,7 @@ test("mockup switch keeps the current card and exposes a neutral white study", a
   await expect(deck).toHaveAttribute("data-active-index", "0");
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-checked", "true");
-  await expect(page.locator(".reference-camera")).toHaveCount(2);
+  await expect(page.locator(".device-shell img")).toHaveCount(1);
   await expect(deck).toHaveAttribute("data-active-index", "0");
 });
 
@@ -438,7 +439,7 @@ test("prototype stays visible when a browser reports a zero ResizeObserver conte
     await page.setViewportSize({ width, height });
     await expect.poll(() => page.locator(".reference-display").evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(200);
     await expect.poll(() => page.evaluate(() => Math.abs(
-      document.querySelector(".reference-display")!.getBoundingClientRect().width -
+      document.querySelector(".prototype-scene")!.getBoundingClientRect().width -
       document.querySelector(".reference-display-wrapper")!.getBoundingClientRect().width,
     ))).toBeLessThan(1);
   }
@@ -490,4 +491,52 @@ test("floating controller drags independently, collapses, and stays reachable af
   await page.screenshot({ path: "/tmp/flip-controller-mobile.png" });
   await page.getByRole("button", { name: "Collapse controller" }).click();
   await page.screenshot({ path: "/tmp/flip-controller-collapsed.png" });
+});
+
+
+test("neutral mode exposes and accepts gestures on cards beyond the old screen boundary", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("switch", { name: "Mockup" }).click();
+  const stack = page.getByRole("slider", { name: "Stack", exact: true });
+  await stack.focus();
+  await stack.press("End");
+  const depth = page.getByRole("slider", { name: "Depth", exact: true });
+  await depth.focus();
+  await depth.press("Home");
+  const frame = (await page.locator(".reference-display").boundingBox())!;
+  const rear = (await page.locator('[data-slot="3"]').boundingBox())!;
+  const point = { x: rear.x + rear.width / 2, y: rear.y + rear.height - 12 };
+  expect(point.y).toBeGreaterThan(frame.y + frame.height);
+  // Hit testing proves this exposed section is painted and interactive, not
+  // merely present in the DOM behind a clipping ancestor.
+  expect(await page.evaluate(({x, y}) => !!document.elementFromPoint(x, y)?.closest('.vertical-stack-card'), point)).toBe(true);
+  for (const selector of [".reference-display-wrapper", ".prototype-scene", ".reference-display", ".vertical-stack-viewport"])
+    await expect(page.locator(selector)).toHaveCSS("overflow", "visible");
+  await page.screenshot({ path: "/tmp/flip-unframed-stack.png" });
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.mouse.move(point.x, point.y - 150, { steps: 15 });
+  await page.waitForTimeout(130);
+  await page.mouse.up();
+  await expect(page.locator(".vertical-stack-viewport")).toHaveAttribute("data-active-index", "1");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+});
+
+test("device uses the original Figma asset and its exact image crop", async ({ page }) => {
+  await page.goto("/");
+  const shell = page.locator('.device-shell');
+  const asset = shell.locator('img');
+  await expect(asset).toHaveAttribute('src', '/figma/flex-window-source.png');
+  await expect.poll(() => asset.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1920);
+  const box = (await shell.boundingBox())!;
+  const image = (await asset.boundingBox())!;
+  expect(box.width / box.height).toBeCloseTo(564 / 640, 4);
+  expect(image.width / box.width).toBeCloseTo(3.4043, 3);
+  expect(image.height / box.height).toBeCloseTo(2, 3);
+  expect((image.x - box.x) / box.width).toBeCloseTo(-1.2021, 3);
+  expect((image.y - box.y) / box.height).toBeCloseTo(-0.5, 3);
+  const screen = (await page.locator('.reference-display').boundingBox())!;
+  expect((screen.x - box.x) / box.width).toBeCloseTo(31 / 564, 3);
+  expect((screen.y - box.y) / box.height).toBeCloseTo(58 / 640, 3);
+  await page.screenshot({ path: '/tmp/flip-figma-device.png' });
 });

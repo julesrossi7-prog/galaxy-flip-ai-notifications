@@ -5,6 +5,7 @@
 User request: reproduce the supplied recording's card movement vertically, at the closed Flip aspect ratio, using the linked Figma reference. Only the animation and reference composition are in scope.
 
 - Figma: `E58LdU8bBcXNp27aRz0c8S`, node `6147:1119`, “Flip card”. Inspected through design context and screenshot.
+- Device mockup: `kavIDrP83iYh8m7FOxObZC`, node `545:697`, “FlexWindow” (564 × 640). The original 1920 × 1280 PNG supplies the bezel, wallpaper, flash and camera lenses. Its crop is copied from the design context.
 - Recording: “Enregistrement de l’écran 2026-11-29 à 15.32.43.mov”, 4.18 seconds, 762 × 852. Local frame analysis at 3 fps revealed overlapping perspective panels, with the central card facing forward and adjacent cards tilted behind it. The recording does not establish the exact input trigger or easing function.
 - New recording: “Enregistrement de l’écran 2026-11-29 à 16.40.03.mov”, 8.45 seconds, 754 × 764. Scouted at 4 fps, then inspected the first transition at 25 fps from 3.60–4.24 s. This is the controlling reference for the current motion.
 - No Figma files were modified. Original photography was downloaded through the asset URLs supplied by Figma. The recording is not committed.
@@ -13,7 +14,7 @@ User request: reproduce the supplied recording's card movement vertically, at th
 
 `src/motion-study/VerticalCardStack.tsx` controls one continuous position for every card. The sign of the position drives vertical translation and `rotateX`, while depth, scale, dimming and stacking order keep adjacent cards behind the active card. This carries the reference's depth and overlap into a vertical movement; it does not rotate the content itself sideways.
 
-The active frame is 401 × 343 at (39, 38) in a 474 × 524 display. The entire display scales uniformly; camera assets retain their intrinsic 87 × 87 and 32 × 32 sizes. Card movement is clipped above the camera region in Mockup view. Turning the Mockup switch off removes the hardware and ambient background, centers the same cards in the same 474 × 524 canvas, and uses a neutral white background without resetting the current card. The original Figma rear-card composition is normalized from 333 × 284.835 to the active-card size when brought forward.
+The active card is 401 × 343 at (39, 38) in the logical 474 × 524 display. Mockup mode positions that display at (31, 58) in the 564 × 640 Figma device, scaled to a 496 px screen width. The original image is rendered at 340.43% width, 200% height, left −120.21%, top −50%, matching Figma. The complete device scales uniformly, with the logical card size retained at the default desktop size. Card movement is clipped above the real camera region in Mockup view. Turning Mockup off removes the device and wallpaper and exposes the entire stack on white. All outer animation containers have visible overflow; individual cards retain their rounded clipping. Exposed cards beyond the former display boundary remain draggable. The fixed page itself remains non-scrolling, and toggling preserves the current card. The original Figma rear-card composition is normalized from 333 × 284.835 to the active-card size when brought forward.
 
 ### Motion structure observed in the new recording
 
@@ -52,11 +53,10 @@ The live embedded preview was observed with a valid frame width but a zero-scale
 | `san-francisco-background.png` | `6147:1123`                                            |
 | `san-francisco-foreground.png` | `6147:1125`                                            |
 | `explore.svg`                  | `6147:1127`                                            |
-| `camera.svg`                   | `6147:1139` and `6147:1140`                            |
-| `flash.svg`                    | `6147:1141`                                            |
+| `flex-window-source.png`       | `545:698` inside `545:697`, original device image      |
 
 These are local project assets, not expiring runtime Figma links. No complete-interface screenshot is used as the UI. Samsung SS Body and One UI Sans GUI font files were not provided, so Arial is the current fallback. Card turns are intentionally different from the static rear-card arrangement in Figma.
 
 ## Validation
 
-`tests/vertical-motion.spec.ts` checks reference dimensions and asset loading, vertical keyboard and wheel navigation, ignored horizontal wheel input, continuous mouse drag with a fixed horizontal center, short/cancelled drag recovery, emulated touch, autoplay/pause, live reduced-motion changes, and 390/320 px layouts with camera clearance. The reference-structure test also checks broad rear panels, exposed bands, and sustained overlap at 25%, 45%, 50%, 55% and 75% of a turn. Desktop, transition and mobile screenshots were visually inspected. Continuous-input checks cover a three-card held drag, reversal without release, momentum in both directions, catching a glide, and sustained trackpad scrolling. Physical Flip device testing is still outstanding.
+`tests/vertical-motion.spec.ts` checks reference dimensions and asset loading, vertical keyboard and wheel navigation, ignored horizontal wheel input, continuous mouse drag with a fixed horizontal center, short/cancelled drag recovery, emulated touch, autoplay/pause, live reduced-motion changes, and 390/320 px layouts with camera clearance. The reference-structure test also checks broad rear panels, exposed bands, and sustained overlap at 25%, 45%, 50%, 55% and 75% of a turn. Desktop, transition and mobile screenshots were visually inspected. Continuous-input checks cover a three-card held drag, reversal without release, momentum in both directions, catching a glide, and sustained trackpad scrolling. The device-image crop and screen placement are checked against the Figma geometry. Neutral-mode hit testing verifies that an exposed card beyond the former screen boundary is painted and draggable. Physical Flip device testing is still outstanding.

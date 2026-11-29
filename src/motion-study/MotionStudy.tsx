@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Pause, Play, RotateCcw } from "lucide-react";
-import { motion } from "motion/react";
 import { useReducedMotion } from "./useReducedMotion";
 import { VerticalCardStack } from "./VerticalCardStack";
 import { DEFAULT_MOTION, MotionParameters } from "./MotionParameters";
@@ -9,7 +8,7 @@ import "./motion-study.css";
 
 export default function MotionStudy() {
   const [mockup, setMockup] = useState(true);
-  const [index, setIndex] = useState(0);
+  const [, setIndex] = useState(0);
   const [scale, setScale] = useState(1);
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(false);
@@ -23,7 +22,7 @@ export default function MotionStudy() {
     // emit a transient zero contentRect; never apply that as a zero scale.
     const measure = () => {
       const width = wrapper.current?.getBoundingClientRect().width ?? 0;
-      if (width > 0) setScale(width / 474);
+      if (width > 0) setScale(width / (mockup ? 564 : 474));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -33,7 +32,7 @@ export default function MotionStudy() {
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, []);
+  }, [mockup]);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (
@@ -56,29 +55,13 @@ export default function MotionStudy() {
     <main className={`motion-study ${mockup ? "with-mockup" : "is-neutral"}${collapsed ? " controller-collapsed" : ""}`}>
       <section className="motion-study-stage" aria-label="Card prototype">
         <div className="reference-display-wrapper" ref={wrapper}>
-          <div
-            className="reference-display"
-            style={{ transform: `scale(${scale})` }}
-            data-figma-node="6147:1119"
-          >
+          <div className="prototype-scene" style={{ transform: `scale(${scale})` }}>
             {mockup && (
-              <>
-                <motion.div
-                  className="reference-ambient"
-                  animate={{ opacity: index === 0 ? 1 : 0 }}
-                  transition={{ duration: reduced ? 0 : 0.64 / speed }}
-                >
-                  <img src="/figma/lunch-destination.png" alt="" />
-                </motion.div>
-                <motion.div
-                  className="reference-ambient city-ambient"
-                  animate={{ opacity: index === 1 ? 0.65 : 0 }}
-                  transition={{ duration: reduced ? 0 : 0.64 / speed }}
-                >
-                  <img src="/figma/san-francisco-background.png" alt="" />
-                </motion.div>
-              </>
+              <div className="device-shell" data-figma-node="545:697" aria-hidden="true">
+                <img src="/figma/flex-window-source.png" alt="" />
+              </div>
             )}
+            <div className="reference-display" data-figma-node="6147:1119">
             <VerticalCardStack
               settings={settings}
               speed={speed}
@@ -86,26 +69,7 @@ export default function MotionStudy() {
               onChange={setIndex}
               controls={controls}
             />
-            {mockup && (
-              <>
-                <div className="reference-camera-shade" aria-hidden="true" />
-                <img
-                  className="reference-camera camera-first"
-                  src="/figma/camera.svg"
-                  alt=""
-                />
-                <img
-                  className="reference-camera camera-second"
-                  src="/figma/camera.svg"
-                  alt=""
-                />
-                <img
-                  className="reference-flash"
-                  src="/figma/flash.svg"
-                  alt=""
-                />
-              </>
-            )}
+            </div>
           </div>
         </div>
       </section>
