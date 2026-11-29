@@ -33,6 +33,10 @@ Default settling is 600 ms with cubic Bézier `(0.65, 0, 0.65, 1)`, placing the 
 
 The floating controller has three filled sliders inspired by the supplied dark translucent control reference. Each whole row is a native, keyboard-accessible range input, with a slim vertical marker, fill, and numeric value. Reset restores the reference defaults without changing the current card. The page is a fixed, non-scrolling canvas with no heading, branding, reference links, caption, or footer. Playback, speed, reset, and the mockup switch live in the same floating controller. On smaller screens the canvas reserves space for the controller and uniformly scales the complete prototype to fit; card geometry and gesture behavior are unchanged.
 
+The grip moves the controller with mouse or touch. Arrow keys move the focused grip by 10 px (Shift: 40 px), and Home restores its default placement. The minus button collapses the panel to a small grip-and-settings tab. Reopening preserves the controls and current card. Dragging, reopening and viewport resize constrain the panel to the viewport. Collapsing also releases the reserved mobile space for the prototype.
+
+The live embedded preview was observed with a valid frame width but a zero-scale prototype. Sizing now measures the rendered frame on mount and resize and refuses zero-width readings; a regression check supplies zero ResizeObserver content rectangles and verifies that the prototype still renders at the frame's size.
+
 - **Stack (1–3 layers):** shows that many rear layers on each side and scales the card artwork from 100% to 84% to 68% to make room. The cover canvas keeps its 474 × 524 aspect ratio.
 - **Depth (0–45°):** changes the rear cards' tilt and proportional depth recession; default 18°.
 - **Momentum (0–100%):** changes release projection and decay, from immediate alignment to an extended glide; default 40%. It does not add artificial momentum to trackpad scrolling, which already provides its own.

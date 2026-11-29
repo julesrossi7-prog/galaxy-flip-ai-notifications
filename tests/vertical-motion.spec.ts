@@ -419,3 +419,75 @@ test("minimal canvas never scrolls and the floating controls stay clear of the p
     await page.screenshot({ path: `/tmp/flip-minimal-${width}.png` });
   }
 });
+
+test("prototype stays visible when a browser reports a zero ResizeObserver content width", async ({ page }) => {
+  await page.addInitScript(() => {
+    const NativeObserver = window.ResizeObserver;
+    window.ResizeObserver = class extends NativeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        super((entries, observer) => callback(entries.map(entry => new Proxy(entry, {
+          get(target, key) {
+            return key === "contentRect" ? new DOMRectReadOnly(0, 0, 0, 0) : Reflect.get(target, key, target);
+          },
+        })), observer));
+      }
+    };
+  });
+  await page.goto("/");
+  for (const [width, height] of [[570, 779], [320, 568], [1440, 1000]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.locator(".reference-display").evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(200);
+    await expect.poll(() => page.evaluate(() => Math.abs(
+      document.querySelector(".reference-display")!.getBoundingClientRect().width -
+      document.querySelector(".reference-display-wrapper")!.getBoundingClientRect().width,
+    ))).toBeLessThan(1);
+  }
+});
+
+test("floating controller drags independently, collapses, and stays reachable after resize", async ({ page }) => {
+  await page.goto("/");
+  const panel = page.getByRole("complementary", { name: "Prototype controls" });
+  const grip = page.getByRole("button", { name: "Move controller" });
+  const deck = page.locator(".vertical-stack-viewport");
+  const before = (await panel.boundingBox())!;
+  const handle = (await grip.boundingBox())!;
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(handle.x + handle.width / 2 - 450, handle.y + handle.height / 2 + 180, { steps: 15 });
+  await page.mouse.up();
+  const moved = (await panel.boundingBox())!;
+  expect(moved.x).toBeCloseTo(before.x - 450, 0);
+  expect(moved.y).toBeCloseTo(before.y + 180, 0);
+  await expect(deck).toHaveAttribute("data-center", "0");
+  const depth = page.getByRole("slider", { name: "Depth", exact: true });
+  await depth.focus();
+  await depth.press("End");
+  expect((await panel.boundingBox())!.x).toBeCloseTo(moved.x, 0);
+  await page.getByRole("button", { name: "Collapse controller" }).click();
+  await expect(depth).toBeHidden();
+  expect((await panel.boundingBox())!.width).toBeLessThan(100);
+  await expect(page.locator(".reference-display")).toBeVisible();
+  await page.getByRole("button", { name: "Expand controller" }).click();
+  await expect(depth).toHaveValue("45");
+  await expect(deck).toHaveAttribute("data-center", "0");
+  await grip.focus();
+  const keyboardStart = (await panel.boundingBox())!;
+  await grip.press("ArrowLeft");
+  expect((await panel.boundingBox())!.x).toBeCloseTo(keyboardStart.x - 10, 0);
+  await expect(deck).toHaveAttribute("data-center", "0");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(() => panel.evaluate(el => {
+    const r = el.getBoundingClientRect();
+    return r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+  })).toBe(true);
+  // Reopening near the lower/right edge cannot leave the sliders off-screen.
+  await page.getByRole("button", { name: "Collapse controller" }).click();
+  await grip.focus();
+  for (let i = 0; i < 15; i++) await grip.press("Shift+ArrowDown");
+  await page.getByRole("button", { name: "Expand controller" }).click();
+  await expect.poll(() => panel.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
+  await grip.press("Home");
+  await page.screenshot({ path: "/tmp/flip-controller-mobile.png" });
+  await page.getByRole("button", { name: "Collapse controller" }).click();
+  await page.screenshot({ path: "/tmp/flip-controller-collapsed.png" });
+});

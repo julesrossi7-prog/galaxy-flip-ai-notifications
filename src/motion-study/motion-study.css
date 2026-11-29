@@ -542,3 +542,47 @@
     width: min(474px, calc(100vw - 304px), calc((100dvh - 32px) * 474 / 524));
   }
 }
+
+.controller-drag,
+.controller-collapse {
+  display: grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 30px;
+  border-radius: 50%;
+  color: #70776c;
+  background: transparent;
+}
+.controller-drag {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.floating-controller[data-dragging="true"] .controller-drag {
+  cursor: grabbing;
+}
+.controller-drag:hover,
+.controller-collapse:hover {
+  background: #e4e6de;
+}
+.floating-controller-toolbar {
+  gap: 2px;
+}
+.floating-controller .mockup-toggle {
+  margin-right: auto;
+}
+.floating-controller.is-collapsed {
+  width: 80px;
+  padding: 7px 10px;
+}
+.floating-controller.is-collapsed .floating-controller-toolbar {
+  margin: 0;
+}
+.controller-collapsed .motion-study-stage {
+  inset: 0;
+  padding: 24px;
+}
+.controller-collapsed .reference-display-wrapper {
+  width: min(474px, calc(100vw - 48px), calc((100dvh - 100px) * 474 / 524));
+}

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Pause, Play, RotateCcw } from "lucide-react";
 import { motion } from "motion/react";
 import { useReducedMotion } from "./useReducedMotion";
 import { VerticalCardStack } from "./VerticalCardStack";
 import { DEFAULT_MOTION, MotionParameters } from "./MotionParameters";
+import { FloatingController } from "./FloatingController";
 import "./motion-study.css";
 
 export default function MotionStudy() {
@@ -13,15 +14,25 @@ export default function MotionStudy() {
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(false);
   const [settings, setSettings] = useState({ ...DEFAULT_MOTION });
+  const [collapsed, setCollapsed] = useState(false);
   const wrapper = useRef<HTMLDivElement>(null);
   const controls = useRef<((delta: number) => void) | null>(null);
   const reduced = useReducedMotion();
-  useEffect(() => {
-    const observer = new ResizeObserver(([entry]) =>
-      setScale(entry.contentRect.width / 474),
-    );
+  useLayoutEffect(() => {
+    // Measure the rendered frame, including on mount. Some embedded browsers
+    // emit a transient zero contentRect; never apply that as a zero scale.
+    const measure = () => {
+      const width = wrapper.current?.getBoundingClientRect().width ?? 0;
+      if (width > 0) setScale(width / 474);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     if (wrapper.current) observer.observe(wrapper.current);
-    return () => observer.disconnect();
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
@@ -42,7 +53,7 @@ export default function MotionStudy() {
     return () => window.removeEventListener("keydown", key);
   }, []);
   return (
-    <main className={`motion-study ${mockup ? "with-mockup" : "is-neutral"}`}>
+    <main className={`motion-study ${mockup ? "with-mockup" : "is-neutral"}${collapsed ? " controller-collapsed" : ""}`}>
       <section className="motion-study-stage" aria-label="Card prototype">
         <div className="reference-display-wrapper" ref={wrapper}>
           <div
@@ -98,8 +109,7 @@ export default function MotionStudy() {
           </div>
         </div>
       </section>
-      <aside className="floating-controller" aria-label="Prototype controls">
-        <div className="floating-controller-toolbar">
+      <FloatingController collapsed={collapsed} onCollapse={setCollapsed} toolbar={<>
           <button
             className="mockup-toggle"
             role="switch"
@@ -113,7 +123,7 @@ export default function MotionStudy() {
             onClick={() => setSettings({ ...DEFAULT_MOTION })}>
             <RotateCcw size={14} />
           </button>
-        </div>
+        </>}>
         <MotionParameters value={settings} onChange={setSettings} />
         <div className="motion-controls">
           <button
@@ -154,7 +164,7 @@ export default function MotionStudy() {
             {speed === 1 ? "1×" : "0.5×"}
           </button>
         </div>
-      </aside>
+      </FloatingController>
     </main>
   );
 }
