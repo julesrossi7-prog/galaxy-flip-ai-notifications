@@ -30,12 +30,12 @@ function StackCard({
 }) {
   const distance = useTransform(position, (value) => slot - value);
   const transform = useTransform(distance, (d) => {
-    const cardSize = 1 - (settings.stack - 1) * 0.16;
+    const cardSize = 1 - (settings.stack - 1) * (mockup ? 0.06 : 0.16);
     if (reduced) return `scale(${cardSize})`;
     // Measured from the new recording: a compact stack, not a rotating drum.
     // Rear cards remain broad, with their OUTER edge tipped toward the viewer.
     const distance = Math.min(Math.abs(d), settings.stack + 1);
-    const spacing = (mockup ? 50 : 108) * cardSize;
+    const spacing = (mockup ? 36 : 108) * cardSize;
     // The extra recycled card stays tucked inside the visible stack.
     const lane = Math.min(distance, settings.stack) * spacing +
       Math.max(0, distance - settings.stack) * (18 - settings.stack * spacing);

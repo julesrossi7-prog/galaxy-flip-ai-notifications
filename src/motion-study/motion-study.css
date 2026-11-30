@@ -581,12 +581,13 @@
   border-radius: 8px 8px 42px 42px;
 }
 
-/* Fit the entire moving stack in the usable area above the real cameras. */
+/* Fill the screen; the original lenses occlude the lower card edges. */
 .with-mockup .vertical-stack-perspective {
-  transform: translateY(-7px) scale(0.88);
+  transform: translateY(52px) scale(1.1);
   transform-origin: 239.5px 209.5px;
 }
 .with-mockup .vertical-stack-viewport {
+  height: 524px;
   overflow: visible;
 }
 .device-backdrop {
@@ -596,7 +597,10 @@
   border-radius: inherit;
   background: #000;
   pointer-events: none;
-  /* Reveal the original Figma camera rings and flash through the backdrop. */
+}
+.device-backdrop,
+.with-mockup .vertical-stack-viewport {
+  /* Cards and backdrop both pass behind the original camera rings and flash. */
   mask-image:
     radial-gradient(circle at 319px 466px, transparent 45px, #000 46px),
     radial-gradient(circle at 415px 466px, transparent 45px, #000 46px),

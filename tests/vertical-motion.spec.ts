@@ -11,10 +11,10 @@ test("Figma composition, vertical wheel and keyboard, reversible controls", asyn
   const frame = (await page.locator(".reference-display").boundingBox())!;
   expect(frame.width / frame.height).toBeCloseTo(474 / 524, 4);
   const card = (await page.locator('[data-slot="0"]').boundingBox())!;
-  expect(card.width).toBeCloseTo(401 * 0.88, 0);
-  expect(card.height).toBeCloseTo(343 * 0.88, 0);
-  expect(card.x - frame.x).toBeCloseTo(63.06, 0);
-  expect(card.y - frame.y).toBeCloseTo(51.58, 0);
+  expect(card.width).toBeCloseTo(401 * 1.1, 0);
+  expect(card.height).toBeCloseTo(343 * 1.1, 0);
+  expect(card.x - frame.x).toBeCloseTo(18.95, 0);
+  expect(card.y - frame.y).toBeCloseTo(72.85, 0);
   for (const image of await page.locator(".prototype-scene img").all()) {
     await expect
       .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
@@ -42,7 +42,7 @@ test("Figma composition, vertical wheel and keyboard, reversible controls", asyn
   expect(errors).toEqual([]);
 });
 
-test("drag folds along the vertical axis, short drag returns, no camera collision", async ({
+test("drag folds along the vertical axis, short drag returns, camera mask stays aligned", async ({
   page,
 }) => {
   await page.goto("/");
@@ -92,8 +92,9 @@ test("drag folds along the vertical axis, short drag returns, no camera collisio
           const shell = document
             .querySelector(".device-shell")!
             .getBoundingClientRect();
-          // Camera rings begin at y=500 in the 640px Figma crop.
-          return area.bottom < shell.top + shell.height * 500 / 640;
+          const screen = document.querySelector('.reference-display')!.getBoundingClientRect();
+          const mask = getComputedStyle(document.querySelector('.vertical-stack-viewport')!).maskImage;
+          return Math.abs(area.height - screen.height) < 1 && mask.includes('319px 466px') && area.bottom < shell.bottom;
         }),
       )
       .toBe(true);
@@ -542,7 +543,7 @@ test("device uses the original Figma asset and its exact image crop", async ({ p
 });
 
 
-test("mockup keeps every card inside the safe screen area throughout each turn", async ({ page }) => {
+test("large mockup cards stay inside the screen while passing behind the camera mask", async ({ page }) => {
   await page.goto("/");
   const deck = page.locator('.vertical-stack-viewport');
   const stack = page.getByRole('slider', { name: 'Stack', exact: true });
@@ -555,13 +556,13 @@ test("mockup keeps every card inside the safe screen area throughout each turn",
       const scale = screen.width / 474;
       return {
         top: (Math.min(...cards.map(r => r.top)) - screen.top) / scale,
-        bottom: (device.top + device.height * 500 / 640 - Math.max(...cards.map(r => r.bottom))) / scale,
+        bottom: (screen.bottom - Math.max(...cards.map(r => r.bottom))) / scale,
         left: Math.min(...cards.map(r => r.left)) >= screen.left,
         right: Math.max(...cards.map(r => r.right)) <= screen.right,
       };
     });
     expect(bounds.top).toBeGreaterThan(8);
-    expect(bounds.bottom).toBeGreaterThan(20);
+    expect(bounds.bottom).toBeGreaterThan(8);
     expect(bounds.left && bounds.right).toBe(true);
   };
   for (let layers = 1; layers <= 3; layers++) {
