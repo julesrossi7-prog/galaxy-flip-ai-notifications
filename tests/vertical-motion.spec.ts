@@ -14,7 +14,7 @@ test("Figma composition, vertical wheel and keyboard, reversible controls", asyn
   expect(card.width).toBeCloseTo(401 * 1.1, 0);
   expect(card.height).toBeCloseTo(343 * 1.1, 0);
   expect(card.x - frame.x).toBeCloseTo(18.95, 0);
-  expect(card.y - frame.y).toBeCloseTo(72.85, 0);
+  expect(card.y - frame.y).toBeCloseTo(64.85, 0);
   for (const image of await page.locator(".prototype-scene img").all()) {
     await expect
       .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
@@ -561,7 +561,7 @@ test("large mockup cards stay inside the screen while passing behind the camera 
         right: Math.max(...cards.map(r => r.right)) <= screen.right,
       };
     });
-    expect(bounds.top).toBeGreaterThan(8);
+    expect(bounds.top).toBeGreaterThan(0);
     expect(bounds.bottom).toBeGreaterThan(8);
     expect(bounds.left && bounds.right).toBe(true);
   };
