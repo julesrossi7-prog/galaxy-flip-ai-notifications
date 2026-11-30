@@ -13,7 +13,7 @@ import type { MotionSettings } from "./MotionParameters";
 
 const wrap = (value: number) => ((value % 2) + 2) % 2;
 const DRAG_DISTANCE = 235;
-export const CARD_NAMES = ["Lunch with Jules", "San Francisco"];
+export const CARD_NAMES = ["Lunch with Alex", "San Francisco"];
 
 function StackCard({
   slot,
@@ -35,7 +35,7 @@ function StackCard({
     // Measured from the new recording: a compact stack, not a rotating drum.
     // Rear cards remain broad, with their OUTER edge tipped toward the viewer.
     const distance = Math.min(Math.abs(d), settings.stack + 1);
-    const spacing = (mockup ? 64 : 108) * cardSize;
+    const spacing = (mockup ? 50 : 108) * cardSize;
     // The extra recycled card stays tucked inside the visible stack.
     const lane = Math.min(distance, settings.stack) * spacing +
       Math.max(0, distance - settings.stack) * (18 - settings.stack * spacing);

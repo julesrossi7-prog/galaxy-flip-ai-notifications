@@ -42,12 +42,12 @@ export function ReferenceCard({ kind }: { kind: "lunch" | "city" }) {
       <img
         className="lunch-photo"
         src="/figma/lunch-destination.png"
-        alt="The illuminated destination for lunch with Jules"
+        alt="The illuminated destination for lunch with Alex"
         draggable={false}
       />
       <div className="lunch-edge-shade" />
       <div className="lunch-copy">
-        <h2>Lunch with Jules</h2>
+        <h2>Lunch with Alex</h2>
         <p>
           Traffic on Market St.
           <br />

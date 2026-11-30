@@ -11,10 +11,10 @@ test("Figma composition, vertical wheel and keyboard, reversible controls", asyn
   const frame = (await page.locator(".reference-display").boundingBox())!;
   expect(frame.width / frame.height).toBeCloseTo(474 / 524, 4);
   const card = (await page.locator('[data-slot="0"]').boundingBox())!;
-  expect(card.width).toBeCloseTo(401 * 0.8, 0);
-  expect(card.height).toBeCloseTo(343 * 0.8, 0);
-  expect(card.x - frame.x).toBeCloseTo(79.1, 0);
-  expect(card.y - frame.y).toBeCloseTo(65.3, 0);
+  expect(card.width).toBeCloseTo(401 * 0.88, 0);
+  expect(card.height).toBeCloseTo(343 * 0.88, 0);
+  expect(card.x - frame.x).toBeCloseTo(63.06, 0);
+  expect(card.y - frame.y).toBeCloseTo(51.58, 0);
   for (const image of await page.locator(".prototype-scene img").all()) {
     await expect
       .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))

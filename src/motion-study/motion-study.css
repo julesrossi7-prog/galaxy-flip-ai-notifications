@@ -583,7 +583,7 @@
 
 /* Fit the entire moving stack in the usable area above the real cameras. */
 .with-mockup .vertical-stack-perspective {
-  transform: translateY(-7px) scale(0.8);
+  transform: translateY(-7px) scale(0.88);
   transform-origin: 239.5px 209.5px;
 }
 .with-mockup .vertical-stack-viewport {
